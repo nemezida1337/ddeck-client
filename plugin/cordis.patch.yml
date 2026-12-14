@@ -1,0 +1,36 @@
+# Слой патча DDeck.
+#
+# Без вставок directory-picker-browse пропадает `ctx.directoryPicker`: вслед за ним не
+# стартует `dsh-api-workspace-controller`, и ломается список рабочих областей/сессий на
+# всех страницах (host и клиент). Эти две вставки — единственное, что нам нужно из
+# чужого bundle, помимо поведения карточки вопроса (перенесено в наш мобильный слой).
+- id: directory-picker
+  name: '@deepseek-ai/dsh-host-directory-picker-auto'
+  disabled: true
+
+- insert:
+    - id: directory-picker-mobile-host
+      name: '@deepseek-ai/dsh-host-directory-picker-browse'
+      # Windows DSH Desktop supplies its own browse pair after user patches.
+      disabled: !!js process.platform === 'win32' && (ctx.get('desktopRuntime')?.platform === 'win32' || ctx.get('desktopProfiles') !== undefined)
+
+    - id: directory-picker-mobile-surface
+      name: '@deepseek-ai/dsh-client-ui-directory-picker-browse'
+      disabled: !!js process.platform === 'win32' && (ctx.get('desktopRuntime')?.platform === 'win32' || ctx.get('desktopProfiles') !== undefined)
+
+    - id: ddeck-remote
+      name: ddeck-remote
+
+# Голосовой ввод DDeck — только локальное распознавание.
+#
+# В DSH 0.3.0 штатный бандл голоса по умолчанию выбирает облачный DeepSeek ASR,
+# если выполнен вход в аккаунт или настроен API-ключ. Эта строка отключает
+# облачный провайдер `deepseek-asr`, поэтому режим «Автоматически» и выбор в
+# настройках не могут отправить аудио в облако. Локальные провайдеры
+# (`sensevoice-local` и `gigaam-local` из dsh-locale-russian) не затрагиваются;
+# явный выбор пользователя в профиле применяется после этого слоя и сохраняется.
+#
+# В DSH 0.2.2-rc.5 такой строки нет: загрузчик её игнорирует (предупреждение
+# «entry ... not found» видно только в `--dump-config`, обычный запуск молчит).
+- id: speech-to-text-deepseek
+  disabled: true
